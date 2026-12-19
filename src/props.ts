@@ -1,0 +1,79 @@
+// TO-DO: Handle style object
+import type { VAttrValue } from "./types";
+
+const ATTRIBUTE_NAMES: Record<string, string> = {
+  className: "class",
+  htmlFor: "for",
+};
+
+export function setProp(el: HTMLElement, name: string, value: VAttrValue): void {
+  if (name === "key") {
+    return;
+  }
+
+  if (typeof value === "function" && name.startsWith("on")) {
+    el.addEventListener(toEventName(name), value);
+    return;
+  }
+
+  if (setFormProp(el, name, value)) {
+    return;
+  }
+
+  const attrName = toAttributeName(name);
+
+  if (value === null || value === undefined || value === false) {
+    el.removeAttribute(attrName);
+  } else if (value === true) {
+    el.setAttribute(attrName, "");
+  } else {
+    el.setAttribute(attrName, String(value));
+  }
+}
+
+export function removeProp(el: HTMLElement, name: string, oldValue: VAttrValue): void {
+  if (name === "key") {
+    return;
+  }
+
+  if (typeof oldValue === "function" && name.startsWith("on")) {
+    el.removeEventListener(toEventName(name), oldValue);
+    return;
+  }
+
+  if (setFormProp(el, name, null)) {
+    return;
+  }
+
+  el.removeAttribute(toAttributeName(name));
+}
+
+function toAttributeName(name: string): string {
+  return ATTRIBUTE_NAMES[name] ?? name;
+}
+
+function toEventName(name: string): string {
+  return name.slice(2).toLowerCase();
+}
+
+function setFormProp(el: HTMLElement, name: string, value: VAttrValue): boolean {
+  if (name === "value" && (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) {
+    const newValue = String(value ?? "");
+    if (el.value !== newValue) {
+      el.value = newValue;
+    }
+    return true;
+  }
+
+  if (name === "checked" && el instanceof HTMLInputElement) {
+    el.checked = Boolean(value);
+    return true;
+  }
+
+  if (name === "selected" && el instanceof HTMLOptionElement) {
+    el.selected = Boolean(value);
+    return true;
+  }
+
+  return false;
+}
