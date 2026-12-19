@@ -1,4 +1,5 @@
 import createElement from "../src/createElement";
+import mount from "../src/mount";
 
 const fruits = ["apple", "banana", "cherry"];
 const count = 42;
@@ -25,8 +26,11 @@ const tree = createElement(
   true
 );
 
-console.log("Full tree:", tree);
-console.log(JSON.stringify(tree, null, 2));
+const container = document.getElementById("app");
+if (!container) {
+  throw new Error('No element with id "app" found in index.html');
+}
+mount(tree, container);
 
 const list = tree.children[1];
 console.assert(
