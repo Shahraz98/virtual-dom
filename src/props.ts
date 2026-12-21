@@ -1,5 +1,5 @@
 // TO-DO: Handle style object
-import type { VAttrValue } from "./types";
+import type { VAttrs, VAttrValue } from "./types";
 
 const ATTRIBUTE_NAMES: Record<string, string> = {
   className: "class",
@@ -28,6 +28,24 @@ export function setProp(el: HTMLElement, name: string, value: VAttrValue): void 
     el.setAttribute(attrName, "");
   } else {
     el.setAttribute(attrName, String(value));
+  }
+}
+
+export function updateProps(el: HTMLElement, oldAttrs: VAttrs, newAttrs: VAttrs): void {
+  for (const [name, value] of Object.entries(newAttrs)) {
+    const oldValue = oldAttrs[name];
+    if (value !== oldValue) {
+      if (typeof oldValue === "function" && name.startsWith("on")) {
+        removeProp(el, name, oldValue);
+      }
+      setProp(el, name, value);
+    }
+  }
+
+  for (const name of Object.keys(oldAttrs)) {
+    if (!(name in newAttrs)) {
+      removeProp(el, name, oldAttrs[name]);
+    }
   }
 }
 
