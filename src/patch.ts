@@ -20,7 +20,30 @@ function patchNode(parent: HTMLElement, el: ChildNode, oldVNode: VNode, newVNode
     return el;
   }
 
-  if (typeof oldVNode === "string" || typeof newVNode === "string" || oldVNode.tag !== newVNode.tag) {
+  if (
+    typeof oldVNode !== "string" &&
+    typeof newVNode !== "string" &&
+    "component" in oldVNode &&
+    "component" in newVNode &&
+    oldVNode.component === newVNode.component
+  ) {
+    if (oldVNode.rendered === null) {
+      throw new Error("patch: old component vnode has no rendered output; it was never rendered");
+    }
+
+    const newRendered = newVNode.component(newVNode.props, newVNode.children);
+    newVNode.rendered = newRendered;
+
+    return patchNode(parent, el, oldVNode.rendered, newRendered);
+  }
+
+  if (
+    typeof oldVNode === "string" ||
+    typeof newVNode === "string" ||
+    "component" in oldVNode ||
+    "component" in newVNode ||
+    oldVNode.tag !== newVNode.tag
+  ) {
     const newEl = render(newVNode);
     parent.replaceChild(newEl, el);
     return newEl;
@@ -74,6 +97,14 @@ function patchChildren(parent: HTMLElement, oldChildren: VNode[], newChildren: V
 }
 
 function childKey(vnode: VNode, index: number): string {
-  const key = typeof vnode === "string" ? undefined : vnode.attrs.key;
+  let key: unknown;
+  if (typeof vnode === "string") {
+    key = undefined;
+  } else if ("component" in vnode) {
+    key = vnode.key;
+  } else {
+    key = vnode.attrs.key;
+  }
+
   return key !== undefined && key !== null ? `k:${String(key)}` : `i:${index}`;
 }

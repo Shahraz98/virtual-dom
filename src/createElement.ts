@@ -1,14 +1,37 @@
 import normalizeChildren from "./normalizeChildren";
-import type { VAttrs, VChild, VElement } from "./types";
+import type { Component, Key, VAttrs, VChild, VComponent, VElement } from "./types";
 
 export default function createElement(
   tagName: string,
   attrs?: VAttrs,
   ...children: VChild[]
-): VElement {
-  return {
-    tag: tagName,
-    attrs: attrs ?? {},
-    children: normalizeChildren(children),
-  };
+): VElement;
+
+export default function createElement<Props extends object>(
+  component: Component<Props>,
+  props: Props & { key?: Key },
+  ...children: VChild[]
+): VComponent;
+
+export default function createElement(
+  tagOrComponent: string | Component<any>,
+  attrsOrProps?: VAttrs | object,
+  ...children: VChild[]
+): VElement | VComponent {
+  if (typeof tagOrComponent === "string") {
+    return {
+      tag: tagOrComponent,
+      attrs: attrsOrProps as VAttrs ?? {},
+      children: normalizeChildren(children),
+    };
+  } else {
+    const { key, ...rest } = attrsOrProps as Record<string, unknown> ?? {};
+    return {
+      component: tagOrComponent,
+      props: rest,
+      children: normalizeChildren(children),
+      key: typeof key === "string" || typeof key === "number" ? key : undefined,
+      rendered: null,
+    };
+  }
 }

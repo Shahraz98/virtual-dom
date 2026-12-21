@@ -4,7 +4,18 @@ export interface VElement {
   children: VNode[]
 }
 
-export type VAttrValue = string | number | boolean | ((ev: Event) => void) | null | undefined;
+export interface VComponent {
+  component: Component<any>,
+  props: object,
+  children: VNode[],
+  key: Key | undefined,
+  rendered: VNode | null
+}
+
+export type VAttrValue = string | number | boolean | EventHandler | null | undefined;
 export type VAttrs = Record<string, VAttrValue>;
-export type VNode = VElement | string;
+export type VNode = VElement | VComponent | string;
 export type VChild = VNode | VChild[] | number | boolean | null | undefined;
+export type EventHandler = (ev: Event) => void;
+export type Key = string | number;
+export type Component<Props extends object = Record<string, unknown>> = (props: Props, children: VNode[]) => VNode;
