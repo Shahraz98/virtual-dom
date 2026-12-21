@@ -1,3 +1,4 @@
+import { toKey } from "./helpers";
 import normalizeChildren from "./normalizeChildren";
 import type { Component, Key, VAttrs, VChild, VComponent, VElement } from "./types";
 
@@ -30,7 +31,7 @@ export default function createElement(
       component: tagOrComponent,
       props: rest,
       children: normalizeChildren(children),
-      key: typeof key === "string" || typeof key === "number" ? key : undefined,
+      key: toKey(key),
       rendered: null,
     };
   }

@@ -1,3 +1,4 @@
+import { getKey, isComponent, isText } from "./helpers";
 import { updateProps } from "./props";
 import render from "./render";
 import type { VNode } from "./types";
@@ -13,20 +14,14 @@ export default function patch(parent: HTMLElement, oldVNode: VNode, newVNode: VN
 }
 
 function patchNode(parent: HTMLElement, el: ChildNode, oldVNode: VNode, newVNode: VNode): Node {
-  if (typeof oldVNode === "string" && typeof newVNode === "string") {
+  if (isText(oldVNode) && isText(newVNode)) {
     if (oldVNode !== newVNode) {
       el.textContent = newVNode;
     }
     return el;
   }
 
-  if (
-    typeof oldVNode !== "string" &&
-    typeof newVNode !== "string" &&
-    "component" in oldVNode &&
-    "component" in newVNode &&
-    oldVNode.component === newVNode.component
-  ) {
+  if (isComponent(oldVNode) && isComponent(newVNode) && oldVNode.component === newVNode.component) {
     if (oldVNode.rendered === null) {
       throw new Error("patch: old component vnode has no rendered output; it was never rendered");
     }
@@ -38,10 +33,10 @@ function patchNode(parent: HTMLElement, el: ChildNode, oldVNode: VNode, newVNode
   }
 
   if (
-    typeof oldVNode === "string" ||
-    typeof newVNode === "string" ||
-    "component" in oldVNode ||
-    "component" in newVNode ||
+    isText(oldVNode) ||
+    isText(newVNode) ||
+    isComponent(oldVNode) ||
+    isComponent(newVNode) ||
     oldVNode.tag !== newVNode.tag
   ) {
     const newEl = render(newVNode);
@@ -97,14 +92,6 @@ function patchChildren(parent: HTMLElement, oldChildren: VNode[], newChildren: V
 }
 
 function childKey(vnode: VNode, index: number): string {
-  let key: unknown;
-  if (typeof vnode === "string") {
-    key = undefined;
-  } else if ("component" in vnode) {
-    key = vnode.key;
-  } else {
-    key = vnode.attrs.key;
-  }
-
-  return key !== undefined && key !== null ? `k:${String(key)}` : `i:${index}`;
+  const key = getKey(vnode);
+  return key !== undefined ? `k:${key}` : `i:${index}`;
 }

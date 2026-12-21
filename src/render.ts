@@ -1,12 +1,13 @@
+import { isComponent, isText } from "./helpers";
 import { setProp } from "./props";
 import type { VNode } from "./types";
 
 export default function render(vnode: VNode): Node {
-  if (typeof vnode === "string") {
+  if (isText(vnode)) {
     return document.createTextNode(vnode);
   }
 
-  if ("component" in vnode) {
+  if (isComponent(vnode)) {
     const { component, props, children } = vnode;
     const renderedVNode = component(props, children);
     vnode.rendered = renderedVNode;
