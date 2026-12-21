@@ -1,5 +1,4 @@
-// TO-DO: Handle style object
-import type { VAttrs, VAttrValue } from "./types";
+import type { StyleObject, VAttrs, VAttrValue } from "./types";
 
 const ATTRIBUTE_NAMES: Record<string, string> = {
   className: "class",
@@ -13,6 +12,13 @@ export function setProp(el: HTMLElement, name: string, value: VAttrValue): void 
 
   if (typeof value === "function" && name.startsWith("on")) {
     el.addEventListener(toEventName(name), value);
+    return;
+  }
+
+  if (name === "style" && isStyleObject(value)) {
+    for (const [property, propertyValue] of Object.entries(value)) {
+      setStyleProperty(el, property, propertyValue);
+    }
     return;
   }
 
@@ -35,6 +41,10 @@ export function updateProps(el: HTMLElement, oldAttrs: VAttrs, newAttrs: VAttrs)
   for (const [name, value] of Object.entries(newAttrs)) {
     const oldValue = oldAttrs[name];
     if (value !== oldValue) {
+      if (name === "style") {
+        updateStyle(el, oldValue, value);
+        continue;
+      }
       if (typeof oldValue === "function" && name.startsWith("on")) {
         removeProp(el, name, oldValue);
       }
@@ -64,6 +74,51 @@ export function removeProp(el: HTMLElement, name: string, oldValue: VAttrValue):
   }
 
   el.removeAttribute(toAttributeName(name));
+}
+
+function updateStyle(el: HTMLElement, oldValue: VAttrValue, newValue: VAttrValue): void {
+  if (!isStyleObject(newValue)) {
+    setProp(el, "style", newValue);
+    return;
+  }
+
+  if (!isStyleObject(oldValue)) {
+    el.removeAttribute("style");
+    setProp(el, "style", newValue);
+    return;
+  }
+
+  for (const property of Object.keys(oldValue)) {
+    if (!(property in newValue)) {
+      setStyleProperty(el, property, null);
+    }
+  }
+
+  for (const [property, propertyValue] of Object.entries(newValue)) {
+    if (propertyValue !== oldValue[property]) {
+      setStyleProperty(el, property, propertyValue);
+    }
+  }
+}
+
+function setStyleProperty(el: HTMLElement, property: string, value: StyleObject[string]): void {
+  const cssName = toCssPropertyName(property);
+  if (value === null || value === undefined || value === "") {
+    el.style.removeProperty(cssName);
+  } else {
+    el.style.setProperty(cssName, String(value));
+  }
+}
+
+function toCssPropertyName(property: string): string {
+  if (property.startsWith("--")) {
+    return property;
+  }
+  return property.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+}
+
+function isStyleObject(value: VAttrValue): value is StyleObject {
+  return typeof value === "object" && value !== null;
 }
 
 function toAttributeName(name: string): string {
